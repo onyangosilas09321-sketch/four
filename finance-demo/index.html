@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MAU Finance | Demo Workspace</title>
+  <link rel="icon" href="assets/mau-crest.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <main id="auth" class="auth">
+    <aside class="intro">
+      <div class="brand"><img src="assets/mau-crest.png" alt=""><span>MAU Finance<small>MAU BUSINESS COLLEGE</small></span></div>
+      <div class="pitch">
+        <span class="eyebrow"><span class="dot"></span> FINANCE WORKSPACE</span>
+        <h1>Clarity in<br>every <em>entry.</em></h1>
+        <p>Review balances and record transactions in a sample finance workspace.</p>
+      </div>
+      <div class="preview" aria-hidden="true">
+        <div class="preview-top"><span>Cash activity</span><span>Sample data</span></div>
+        <div class="bars"><i style="--height:37%"></i><i style="--height:53%"></i><i style="--height:45%"></i><i style="--height:69%"></i><i style="--height:57%"></i><i style="--height:81%"></i><i style="--height:72%"></i><i style="--height:94%"></i><i style="--height:83%"></i><i style="--height:100%"></i></div>
+      </div>
+    </aside>
+    <section class="access" aria-labelledby="auth-title">
+      <div class="access-inner">
+        <span class="eyebrow demo"><span class="dot"></span> TEST WORKSPACE</span>
+        <h2 id="auth-title">Welcome back</h2>
+        <p id="auth-description">Sign in to your finance workspace.</p>
+        <form id="account-form">
+          <label id="name-field" hidden>Full name<input name="fullName" autocomplete="name" maxlength="80" placeholder="Your name"></label>
+          <label>Email address<input name="email" type="email" autocomplete="username" maxlength="160" placeholder="name@example.com" required></label>
+          <label for="password">Password</label>
+          <div class="password-field">
+            <input id="password" name="password" type="password" autocomplete="current-password" maxlength="128" placeholder="Enter your password" required>
+            <button type="button" id="toggle-password" aria-label="Show password">Show</button>
+          </div>
+          <small id="password-hint" hidden>Use at least 8 characters.</small>
+          <p class="error" id="auth-error" role="alert" hidden></p>
+          <button class="primary" id="submit-account">Sign in <span aria-hidden="true">→</span></button>
+        </form>
+        <p class="switch"><span id="switch-copy">New here?</span> <button type="button" class="text-btn" id="switch-mode">Create an account</button></p>
+        <div class="divider"><span>or</span></div>
+        <button class="secondary demo-entry" id="try-demo">Explore with sample data</button>
+        <p class="footnote">Use test details only. Accounts and changes reset when you reload or close this page.</p>
+      </div>
+    </section>
+  </main>
+  <main id="workspace" class="workspace" hidden>
+    <header class="workspace-header">
+      <div class="brand"><img src="assets/mau-crest.png" alt=""><span>MAU Finance<small>TEST WORKSPACE</small></span></div>
+      <button class="secondary" id="sign-out">Sign out</button>
+    </header>
+    <section class="workspace-body">
+      <div class="workspace-heading">
+        <div><span class="eyebrow">FINANCE OVERVIEW</span><h2 id="greeting" tabindex="-1"></h2><p>Review and update the sample ledger.</p></div>
+        <button class="primary" id="add-entry">+ Add transaction</button>
+      </div>
+      <div class="summary" aria-live="polite">
+        <div><span>Net balance</span><strong id="balance"></strong></div>
+        <div><span>Total income</span><strong id="income"></strong></div>
+        <div><span>Total expenses</span><strong id="expenses"></strong></div>
+      </div>
+      <section class="ledger" aria-labelledby="ledger-title">
+        <div class="ledger-heading"><h3 id="ledger-title">Transactions</h3><select id="filter" aria-label="Filter transactions"><option value="all">All transactions</option><option value="income">Income</option><option value="expense">Expenses</option></select></div>
+        <div class="table-scroll"><table><thead><tr><th scope="col">Description</th><th scope="col">Type</th><th scope="col">Amount</th></tr></thead><tbody id="entries"></tbody></table></div>
+        <p id="empty-ledger" hidden>No transactions match this filter.</p>
+      </section>
+    </section>
+  </main>
+  <dialog id="entry-dialog" aria-labelledby="entry-title">
+    <form id="entry-form">
+      <h3 id="entry-title">Add transaction</h3>
+      <label>Description<input name="description" required maxlength="100" placeholder="e.g. Library supplies"></label>
+      <label>Type<select name="type"><option value="expense">Expense</option><option value="income">Income</option></select></label>
+      <label>Amount in KES<input name="amount" type="number" min="0.01" max="999999999.99" step="0.01" required></label>
+      <p class="error" id="entry-error" role="alert" hidden></p>
+      <div class="dialog-actions"><button class="secondary" type="button" id="cancel-entry">Cancel</button><button class="primary">Add transaction</button></div>
+    </form>
+  </dialog>
+</body>
+</html>
