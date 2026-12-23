@@ -1,0 +1,2 @@
+CREATE TYPE "finance_account_role" AS ENUM('member', 'admin');--> statement-breakpoint
+ALTER TABLE "finance_accounts" ADD COLUMN "role" "finance_account_role" DEFAULT 'member'::"finance_account_role" NOT NULL;

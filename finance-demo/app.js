@@ -83,7 +83,7 @@ function openWorkspace(account) {
   accountForm.reset();
   setMode(false);
   byId('workspace').hidden = false;
-  byId('greeting').textContent = 'Welcome, ' + user.name.split(/\s+/)[0];
+  byId('greeting').textContent = 'Welcome, ' + user.name.split(/\s+/)[0] + (user.role === 'admin' ? ' (Admin)' : '');
   byId('filter').value = 'all';
   renderLedger();
   byId('greeting').focus();

@@ -1,12 +1,15 @@
 import { sql } from 'drizzle-orm';
 import { check, index, integer, pgEnum, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 
+export const accountRole = pgEnum('finance_account_role', ['member', 'admin']);
+
 export const accounts = pgTable('finance_accounts', {
   id: uuid().defaultRandom().primaryKey(),
   email: text().notNull().unique(),
   name: text().notNull(),
   salt: text().notNull(),
   verifier: text().notNull(),
+  role: accountRole().notNull().default('member'),
 });
 
 export const sessions = pgTable('finance_sessions', {
