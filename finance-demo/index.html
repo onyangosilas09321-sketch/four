@@ -45,7 +45,7 @@
         <p class="switch"><span id="switch-copy">New here?</span> <button type="button" class="text-btn" id="switch-mode">Create an account</button></p>
         <div class="divider"><span>or</span></div>
         <button class="secondary demo-entry" id="try-demo">Explore with sample data</button>
-        <p class="footnote">Use test details only. Accounts and changes reset when you reload or close this page.</p>
+        <p class="footnote">Use test details only. Sign in to save your transactions. Changes in the sample workspace reset when you reload.</p>
       </div>
     </section>
   </main>
@@ -55,6 +55,7 @@
       <button class="secondary" id="sign-out">Sign out</button>
     </header>
     <section class="workspace-body">
+      <p class="error" id="workspace-error" role="alert" hidden></p>
       <div class="workspace-heading">
         <div><span class="eyebrow">FINANCE OVERVIEW</span><h2 id="greeting" tabindex="-1"></h2><p>Review and update the sample ledger.</p></div>
         <button class="primary" id="add-entry">+ Add transaction</button>
@@ -76,9 +77,9 @@
       <h3 id="entry-title">Add transaction</h3>
       <label>Description<input name="description" required maxlength="100" placeholder="e.g. Library supplies"></label>
       <label>Type<select name="type"><option value="expense">Expense</option><option value="income">Income</option></select></label>
-      <label>Amount in KES<input name="amount" type="number" min="0.01" max="999999999.99" step="0.01" required></label>
+      <label>Amount in KES<input name="amount" type="number" min="0.01" max="21474836.47" step="0.01" required></label>
       <p class="error" id="entry-error" role="alert" hidden></p>
-      <div class="dialog-actions"><button class="secondary" type="button" id="cancel-entry">Cancel</button><button class="primary">Add transaction</button></div>
+      <div class="dialog-actions"><button class="secondary" type="button" id="cancel-entry">Cancel</button><button class="primary" type="submit">Add transaction</button></div>
     </form>
   </dialog>
 </body>

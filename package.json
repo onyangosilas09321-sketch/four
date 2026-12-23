@@ -9,18 +9,22 @@
     "build": "echo 'Static frontend ready'"
   },
   "dependencies": {
+    "@netlify/database": "^2.0.6",
+    "@supabase/supabase-js": "^2.38.0",
     "@tensorflow/tfjs": "^4.11.0",
     "@tensorflow/tfjs-node": "^4.11.0",
-    "@huggingface/transformers": "^2.13.0",
-    "@supabase/supabase-js": "^2.38.0",
-    "onnxruntime-web": "^1.17.0",
     "axios": "^1.6.5",
-    "dotenv": "^16.3.1",
-    "express": "^4.18.2",
     "cors": "^2.8.5",
-    "helmet": "^7.1.0"
+    "dotenv": "^16.3.1",
+    "drizzle-orm": "^1.0.0-beta.22",
+    "express": "^4.18.2",
+    "helmet": "^7.1.0",
+    "onnxruntime-web": "^1.17.0"
   },
   "engines": {
     "node": ">=18.0.0"
+  },
+  "devDependencies": {
+    "drizzle-kit": "^1.0.0-beta.22"
   }
 }
