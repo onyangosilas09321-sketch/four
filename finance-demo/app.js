@@ -1,16 +1,11 @@
+import { seedEntries } from './sample.mjs';
+
 const byId = (id) => document.getElementById(id);
 const accountForm = byId('account-form');
 const password = byId('password');
 const entryForm = byId('entry-form');
 const dialog = byId('entry-dialog');
-const accounts = new Map();
 const money = new Intl.NumberFormat('en-KE', { style: 'currency', currency: 'KES' });
-const seedEntries = [
-  { description: 'Semester tuition receipts', type: 'income', cents: 4827500 },
-  { description: 'Library materials', type: 'expense', cents: 1246500 },
-  { description: 'Application fees', type: 'income', cents: 763000 },
-  { description: 'Facilities maintenance', type: 'expense', cents: 837500 },
-];
 const guest = { name: 'Demo user', entries: [...seedEntries] };
 let user;
 let isSignup = false;
@@ -44,10 +39,19 @@ function setMode(signup) {
   showError('auth-error');
 }
 
-async function passwordVerifier(value, salt) {
-  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(value), 'PBKDF2', false, ['deriveBits']);
-  const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: 600000 }, key, 256);
-  return Array.from(new Uint8Array(bits), (byte) => byte.toString(16).padStart(2, "0")).join("");
+async function api(action, data) {
+  const response = await fetch('/api/finance/' + action, data === undefined ? {} : {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data),
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const error = new Error(result.error || 'The finance service is unavailable. Try again shortly.');
+    error.status = response.status;
+    throw error;
+  }
+  return result;
 }
 
 function renderLedger() {
@@ -97,25 +101,13 @@ accountForm.addEventListener('submit', async (event) => {
   const fields = new FormData(accountForm);
   const email = fields.get('email').trim().toLowerCase();
   const name = fields.get('fullName')?.trim();
-  const existing = accounts.get(email);
   const controls = ['submit-account', 'switch-mode', 'try-demo'].map(byId);
   showError('auth-error');
   controls.forEach((control) => { control.disabled = true; });
   try {
-    if (isSignup) {
-      if (!name) throw new Error('Enter your name.');
-      if (existing) throw new Error('That email already has a test account. Sign in instead.');
-      const salt = crypto.getRandomValues(new Uint8Array(16));
-      const verifier = await passwordVerifier(fields.get('password'), salt);
-      const account = { name, salt, verifier, entries: [...seedEntries] };
-      accounts.set(email, account);
-      openWorkspace(account);
-    } else {
-      if (!existing || await passwordVerifier(fields.get('password'), existing.salt) !== existing.verifier) {
-        throw new Error('Email or password is incorrect. Create an account if this is your first visit.');
-      }
-      openWorkspace(existing);
-    }
+    openWorkspace(await api(isSignup ? 'signup' : 'signin', {
+      email, name, password: fields.get('password'),
+    }));
   } catch (error) {
     showError('auth-error', error.message);
   } finally {
@@ -123,7 +115,18 @@ accountForm.addEventListener('submit', async (event) => {
   }
 });
 
-byId('sign-out').addEventListener('click', () => {
+byId('sign-out').addEventListener('click', async () => {
+  const button = byId('sign-out');
+  button.disabled = true;
+  showError('workspace-error');
+  try {
+    if (user !== guest) await api('signout', {});
+  } catch (error) {
+    showError('workspace-error', error.message);
+    return;
+  } finally {
+    button.disabled = false;
+  }
   user = undefined;
   byId('workspace').hidden = true;
   byId('auth').hidden = false;
@@ -136,7 +139,7 @@ byId('add-entry').addEventListener('click', () => {
   dialog.showModal();
 });
 byId('cancel-entry').addEventListener('click', () => dialog.close());
-entryForm.addEventListener('submit', (event) => {
+entryForm.addEventListener('submit', async (event) => {
   event.preventDefault();
   const fields = new FormData(entryForm);
   const description = fields.get('description').trim();
@@ -144,8 +147,29 @@ entryForm.addEventListener('submit', (event) => {
     showError('entry-error', 'Enter a description for this transaction.');
     return;
   }
-  user.entries.unshift({ description, type: fields.get('type'), cents: Math.round(Number(fields.get('amount')) * 100) });
-  byId('filter').value = 'all';
-  renderLedger();
-  dialog.close();
+  const entry = { description, type: fields.get('type'), cents: Math.round(Number(fields.get('amount')) * 100) };
+  const submit = entryForm.querySelector('[type="submit"]');
+  const cancel = byId('cancel-entry');
+  submit.disabled = cancel.disabled = true;
+  showError('entry-error');
+  try {
+    user.entries.unshift(user === guest ? entry : await api('entries', entry));
+    byId('filter').value = 'all';
+    renderLedger();
+    dialog.close();
+  } catch (error) {
+    showError('entry-error', error.message);
+  } finally {
+    submit.disabled = cancel.disabled = false;
+  }
 });
+
+const authControls = ['submit-account', 'switch-mode', 'try-demo'].map(byId);
+authControls.forEach((control) => { control.disabled = true; });
+try {
+  openWorkspace(await api('session'));
+} catch (error) {
+  if (error.status !== 401) showError('auth-error', error.message);
+} finally {
+  authControls.forEach((control) => { control.disabled = false; });
+}
