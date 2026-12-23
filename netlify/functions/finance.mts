@@ -7,6 +7,7 @@ import { seedEntries } from '../../finance-demo/sample.mjs';
 
 const derive = promisify(scrypt);
 const sessionAge = 60 * 60 * 24 * 7;
+const adminEmail = 'finance@mau.ac.ke';
 const cookieName = 'finance_session';
 const digest = (token) => createHash('sha256').update(token).digest('hex');
 
@@ -29,7 +30,7 @@ async function workspace(account) {
   const rows = await db.select({
     description: entries.description, type: entries.type, cents: entries.cents,
   }).from(entries).where(eq(entries.accountId, account.id)).orderBy(desc(entries.id));
-  return { name: account.name, entries: rows };
+  return { name: account.name, role: account.role, entries: rows };
 }
 
 export default async function handler(request, context) {
@@ -72,6 +73,7 @@ export default async function handler(request, context) {
 
       let account;
       if (action === 'signup') {
+        if (email === adminEmail) return failure('This email is reserved. Use Sign in.', 409);
         if (!name || name.length > 100 || password.length < 8) {
           return failure('Enter a name of up to 100 characters and a password of at least 8 characters.', 400);
         }
@@ -80,7 +82,7 @@ export default async function handler(request, context) {
         account = await db.transaction(async (tx) => {
           const [created] = await tx.insert(accounts).values({ email, name, salt, verifier })
             .onConflictDoNothing({ target: accounts.email })
-            .returning({ id: accounts.id, name: accounts.name });
+            .returning({ id: accounts.id, name: accounts.name, role: accounts.role });
           if (created) {
             await tx.insert(entries).values([...seedEntries].reverse().map((entry) => ({
               ...entry, type: entry.type as 'income' | 'expense', accountId: created.id,
@@ -91,8 +93,18 @@ export default async function handler(request, context) {
         if (!account) return failure('That email already has an account. Sign in instead.', 409);
       } else {
         [account] = await db.select().from(accounts).where(eq(accounts.email, email));
+        const bootstrapPassword = process.env.FINANCE_ADMIN_BOOTSTRAP_PASSWORD;
+        if (!account && email === adminEmail && bootstrapPassword &&
+            bootstrapPassword.length >= 12 &&
+            timingSafeEqual(Buffer.from(digest(password), 'hex'), Buffer.from(digest(bootstrapPassword), 'hex'))) {
+          const salt = randomBytes(16).toString('hex');
+          const verifier = (await derive(password, salt, 64) as Buffer).toString('hex');
+          await db.insert(accounts).values({ email, name: 'Finance Admin', salt, verifier, role: 'admin' })
+            .onConflictDoNothing({ target: accounts.email });
+          [account] = await db.select().from(accounts).where(eq(accounts.email, email));
+        }
         const candidate = await derive(password, account?.salt ?? 'finance-unknown-account', 64) as Buffer;
-        if (!account || !timingSafeEqual(candidate, Buffer.from(account.verifier, 'hex'))) {
+        if (!account || (email === adminEmail && account.role !== 'admin') || !timingSafeEqual(candidate, Buffer.from(account.verifier, 'hex'))) {
           return failure('Email or password is incorrect.', 401);
         }
       }
@@ -106,7 +118,7 @@ export default async function handler(request, context) {
 
     if (action !== 'session' && action !== 'entries') return failure('Route not found.', 404);
     if (!token) return failure('Sign in to access your workspace.', 401);
-    const [account] = await db.select({ id: accounts.id, name: accounts.name })
+    const [account] = await db.select({ id: accounts.id, name: accounts.name, role: accounts.role })
       .from(sessions).innerJoin(accounts, eq(sessions.accountId, accounts.id))
       .where(and(eq(sessions.digest, digest(token)), gt(sessions.expiresAt, new Date())));
     if (!account) return failure('Sign in to access your workspace.', 401);
